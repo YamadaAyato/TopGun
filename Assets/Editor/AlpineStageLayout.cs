@@ -35,7 +35,7 @@ public static class AlpineStageLayout
     }
 
     /// <summary>
-    ///     現在の旋回性能で通れる緩い蛇行と、トンネル内の曲がりを求める。
+    ///     区間ごとの蛇行と狭い谷の連続カーブ、トンネル内の曲がりを求める。
     /// </summary>
     public static float GetCenter(float z)
     {
@@ -58,6 +58,15 @@ public static class AlpineStageLayout
                 (-2f * t * t * t + 3f * t * t) * end +
                 (t * t * t - t * t) * endTangent;
         }
+
+        if (z > 4900f && z < 7900f)
+        {
+            // 前後の区間へ位置と向きを連続させながら、左右への蛇行を三往復させる。
+            float t = (z - 4900f) / 3000f;
+            float envelope = Mathf.Sin(t * Mathf.PI);
+            center += 85f * envelope * envelope * Mathf.Sin(t * Mathf.PI * 6f);
+        }
+
         if (z >= 10000f && z <= 11200f)
         {
             float bend = Mathf.Sin((z - 10000f) / 1200f * Mathf.PI);
@@ -72,8 +81,9 @@ public static class AlpineStageLayout
     /// </summary>
     public static float GetWidthScale(float z)
     {
-        float width = Mathf.Lerp(1f, 0.52f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5000f, 5600f, z)));
-        width = Mathf.Lerp(width, 0.76f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7200f, 7700f, z)));
+        float width = Mathf.Lerp(1f, 0.52f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2100f, 2700f, z)));
+        width = Mathf.Lerp(width, 0.22f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(5000f, 5600f, z)));
+        width = Mathf.Lerp(width, 0.52f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(7200f, 7700f, z)));
         width = Mathf.Lerp(width, 0.62f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(9600f, 10000f, z)));
         return Mathf.Lerp(width, 1.8f, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(11200f, 11700f, z)));
     }
@@ -84,8 +94,23 @@ public static class AlpineStageLayout
     public static Vector2 GetSourceUV(float x, float z)
     {
         float sourceZ = GetSourceZ(z);
-        float sourceX = SampleSourceRiver(sourceZ).x + (x - GetCenter(z)) / GetWidthScale(z);
-        return new Vector2(Mathf.Clamp01((sourceX + 1024f) / 2048f), (sourceZ + 100f) / 3072f);
+        float offset = x - GetCenter(z);
+        float width = GetWidthScale(z);
+        float distance = Mathf.Abs(offset);
+        float sourceDistance = distance / width;
+        if (width < 1f && distance > 140f * width)
+        {
+            // 谷底の幅を維持し、山全体まで横につぶさないよう外側の縮尺を戻す。
+            float outside = distance - 140f * width;
+            sourceDistance = 140f + outside + (1f / width - 1f) * 35f * (1f - Mathf.Exp(-outside / 35f));
+        }
+
+        float sourceX = SampleSourceRiver(sourceZ).x + Mathf.Sign(offset) * sourceDistance;
+        float sourceU = (sourceX + 1024f) / 2048f;
+
+        // 範囲外を端の一点へ固定すると縞状の平面になるため、外周も地形を継続する。
+        sourceU = Mathf.PingPong(sourceU, 1f);
+        return new Vector2(sourceU, (sourceZ + 100f) / 3072f);
     }
 
     /// <summary>
