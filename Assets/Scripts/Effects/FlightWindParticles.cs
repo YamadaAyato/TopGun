@@ -1,14 +1,17 @@
 using UnityEngine;
 
 /// <summary>
-///     機体速度に応じて画面周辺へ風の粒子を流すクラス
+///     機体速度に応じて画面周辺の風と飛行音を変化させる。
 /// </summary>
 [RequireComponent(typeof(ParticleSystem))]
+[DefaultExecutionOrder(110)]
 public class FlightWindParticles : MonoBehaviour
 {
     [Header("参照")]
     [SerializeField] private PlayerFlightController _aircraft;
     [SerializeField] private Camera _camera;
+    [SerializeField, Tooltip("飛行音を再生する既存のオーディオソース。")]
+    private AudioSource _flightAudio;
 
     [Header("演出設定")]
     [SerializeField, Tooltip("風が出始める速度")] private float _startSpeed = 20f;
@@ -32,12 +35,20 @@ public class FlightWindParticles : MonoBehaviour
     [SerializeField, Min(0f), Tooltip("カメラの手前で粒子を消す距離。生成距離より小さく設定する")]
     private float _despawnDistance = 1f;
 
+    [SerializeField, Tooltip("低速と高速での飛行音のピッチ倍率。")]
+    private Vector2 _flightPitchRange = new Vector2(0.96f, 1.18f);
+    [SerializeField, Min(0.01f), Tooltip("飛行音のピッチが速度変化に追従する速さ。")]
+    private float _flightPitchResponse = 5f;
+
     private ParticleSystem _particles;
     private float _emissionRemainder;
+    private float _originalFlightPitch;
 
     private void Awake()
     {
         _particles = GetComponent<ParticleSystem>();
+        if (_flightAudio != null) _originalFlightPitch = _flightAudio.pitch;
+
         ParticleSystem.MainModule main = _particles.main;
 
         // カメラを基準に手動発生させるため、自動発生とShapeによる配置は使わない。
@@ -72,15 +83,32 @@ public class FlightWindParticles : MonoBehaviour
     private void OnDisable()
     {
         if (_particles != null) _particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        if (_flightAudio != null) _flightAudio.pitch = _originalFlightPitch;
     }
 
     private void LateUpdate()
     {
-        if (_aircraft == null || _camera == null || !_camera.isActiveAndEnabled) return;
+        if (_aircraft == null) return;
+
+        float intensity = Mathf.InverseLerp(_startSpeed, _fullSpeed, _aircraft.CurrentSpeed);
+        UpdateFlightPitch(intensity);
+        if (_camera == null || !_camera.isActiveAndEnabled || Time.deltaTime <= 0f) return;
 
         transform.SetPositionAndRotation(_camera.transform.position, _camera.transform.rotation);
-        float intensity = Mathf.InverseLerp(_startSpeed, _fullSpeed, _aircraft.CurrentSpeed);
-        EmitWind(intensity, Time.deltaTime);
+        // 巡航中も風が見えるように、立ち上がりだけを音より強くする。
+        EmitWind(Mathf.Sqrt(intensity), Time.deltaTime);
+    }
+
+    /// <summary>
+    ///     飛行音を再生したまま、速度に合わせてピッチを滑らかに変える。
+    /// </summary>
+    private void UpdateFlightPitch(float intensity)
+    {
+        if (_flightAudio == null) return;
+
+        float targetPitch = _originalFlightPitch * Mathf.Lerp(_flightPitchRange.x, _flightPitchRange.y, intensity);
+        float response = 1f - Mathf.Exp(-_flightPitchResponse * Time.deltaTime);
+        _flightAudio.pitch = Mathf.Lerp(_flightAudio.pitch, targetPitch, response);
     }
 
     /// <summary>
@@ -101,10 +129,14 @@ public class FlightWindParticles : MonoBehaviour
         {
             float angle = Random.value * Mathf.PI * 2f;
             float radius = Random.Range(_innerRadius, Mathf.Max(_innerRadius, _outerRadius));
+            Vector2 direction = new Vector2(Mathf.Cos(angle) * _camera.aspect, Mathf.Sin(angle));
+            Vector2 spawnOffset = direction * (height * radius);
+            // 画面の外側へ流す成分を足し、奥行き方向の粒子が点に見えるのを防ぐ。
+            Vector2 outwardVelocity = direction * (speed * 0.12f);
             var particle = new ParticleSystem.EmitParams
             {
-                position = new Vector3(Mathf.Cos(angle) * height * _camera.aspect * radius, Mathf.Sin(angle) * height * radius, _spawnDistance),
-                velocity = Vector3.back * speed,
+                position = new Vector3(spawnOffset.x, spawnOffset.y, _spawnDistance),
+                velocity = new Vector3(outwardVelocity.x, outwardVelocity.y, -speed),
                 startLifetime = (_spawnDistance - _despawnDistance) / speed,
                 startSize = Random.Range(_widthRange.x, _widthRange.y),
                 startColor = _color
