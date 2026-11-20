@@ -114441,8 +114441,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.015862368, y: 0.0000000094504315, z: -1.4992507e-10, w: 0.99987423}
-  m_LocalPosition: {x: 42.618923, y: 48.95, z: 133.2}
+  m_LocalRotation: {x: -0.13950543, y: 0.000000023580684, z: 0.0000000033221192, w: 0.9902213}
+  m_LocalPosition: {x: 42.618923, y: 47.45, z: 139.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -226331,8 +226331,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 651060505}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.015862362, y: 0.00000000945043, z: -1.49925e-10, w: 0.99987423}
-  m_LocalPosition: {x: 42.618923, y: 48.95, z: 133.2}
+  m_LocalRotation: {x: -0.13950542, y: 0.000000023580682, z: 0.0000000033221192, w: 0.9902213}
+  m_LocalPosition: {x: 42.618923, y: 47.45, z: 139.2}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -226356,7 +226356,7 @@ MonoBehaviour:
     AngularDampingMode: 0
     RotationDamping: {x: 1, y: 0.3, z: 0.3}
     QuaternionDamping: 1
-  FollowOffset: {x: 0, y: 2, z: -12}
+  FollowOffset: {x: 0, y: 0.5, z: -6}
 --- !u!114 &651060510
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -772480,6 +772480,7 @@ RectTransform:
   - {fileID: 290460651}
   - {fileID: 144784525}
   - {fileID: 818212533}
+  - {fileID: 2129999911}
   - {fileID: 1068501756}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -776313,6 +776314,102 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2129824009}
   m_Mesh: {fileID: 4300000, guid: c7068782d88ce434ba35d8cf4f84f657, type: 3}
+--- !u!1 &2129999910
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2129999911}
+  - component: {fileID: 2129999912}
+  - component: {fileID: 2129999913}
+  m_Layer: 0
+  m_Name: RoutePinHUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2129999911
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129999910}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2119968763}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &2129999912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129999910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4db220df493a433ba28bc2c420f69de0, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::RoutePinView
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.94, g: 0.57, b: 0.21, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  _player: {fileID: 4850310086636503338}
+  _camera: {fileID: 330585545}
+  _goal: {fileID: 929337497}
+  _waypoints:
+  - {x: 7.22, y: 45, z: 650}
+  - {x: 33.19, y: 45, z: 1250}
+  - {x: -128.04, y: 50, z: 1900}
+  - {x: -2.64, y: 50, z: 2700}
+  - {x: 85.14, y: 50, z: 3850}
+  - {x: 54.35, y: 50, z: 4900}
+  - {x: -17.35, y: 50, z: 5500}
+  - {x: -0.06, y: 50, z: 6050}
+  - {x: -178.71, y: 50, z: 6550}
+  - {x: -109.39, y: 50, z: 7100}
+  - {x: -173.43, y: 50, z: 7800}
+  - {x: -115.16, y: 50, z: 8900}
+  - {x: -4.08, y: 55, z: 9950}
+  - {x: 56.97, y: 55, z: 10500}
+  - {x: 83.84, y: 55, z: 11180}
+  _routeTerrains:
+  - {fileID: 333582703}
+  - {fileID: 1617900240}
+  - {fileID: 768853655}
+  - {fileID: 1023677709}
+  _beamShader: {fileID: 4800000, guid: 19f2d458a96e4170a7cb4e964f5874eb, type: 3}
+  _beamHeight: 1000
+  _beamWidth: 48
+  _beamColor: {r: 0.94, g: 0.57, b: 0.21, a: 0.76}
+  _arrowRadius: 13
+  _edgeInset: 48
+  _outlineColor: {r: 0.04, g: 0.12, b: 0.17, a: 1}
+--- !u!222 &2129999913
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2129999910}
+  m_CullTransparentMesh: 1
 --- !u!1 &2130217406
 GameObject:
   m_ObjectHideFlags: 0
