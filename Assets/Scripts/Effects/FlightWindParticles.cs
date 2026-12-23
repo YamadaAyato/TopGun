@@ -12,6 +12,8 @@ public class FlightWindParticles : MonoBehaviour
     [SerializeField] private Camera _camera;
     [SerializeField, Tooltip("飛行音を再生する既存のオーディオソース。")]
     private AudioSource _flightAudio;
+    [SerializeField, Tooltip("常駐する AudioManager の飛行音を使い、再挑戦時も同じ音源へ接続する。")]
+    private bool _useManagedFlightAudio;
 
     [Header("演出設定")]
     [SerializeField, Tooltip("風が出始める速度")] private float _startSpeed = 20f;
@@ -78,6 +80,15 @@ public class FlightWindParticles : MonoBehaviour
     {
         _emissionRemainder = 0f;
         _particles.Play();
+    }
+
+    private void Start()
+    {
+        if (!_useManagedFlightAudio || AudioManager.Instance == null) return;
+
+        // 再挑戦でシーン側の重複マネージャーが破棄されるため、常駐側の音源を使う。
+        _flightAudio = AudioManager.Instance.BgmSource;
+        if (_flightAudio != null) _originalFlightPitch = _flightAudio.pitch;
     }
 
     private void OnDisable()

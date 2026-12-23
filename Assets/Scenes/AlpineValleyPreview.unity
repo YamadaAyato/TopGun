@@ -626820,7 +626820,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FlightWindParticles
   _aircraft: {fileID: 4850310086636503339}
   _camera: {fileID: 330585545}
-  _flightAudio: {fileID: 940500270}
+  _flightAudio: {fileID: 0}
+  _useManagedFlightAudio: 1
   _startSpeed: 60
   _fullSpeed: 210
   _maxEmission: 0

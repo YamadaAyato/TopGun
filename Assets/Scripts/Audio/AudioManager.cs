@@ -10,6 +10,9 @@ public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
 
+    /// <summary> シーン遷移後も再生を維持するBGM用の音源。 </summary>
+    internal AudioSource BgmSource => _bgmSource;
+
     /// <summary>
     ///     サウンドデータクラス
     /// </summary>
