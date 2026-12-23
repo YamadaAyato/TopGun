@@ -1,3 +1,5 @@
+using System.Collections;
+
 using UnityEngine;
 
 /// <summary>
@@ -11,6 +13,8 @@ public class StageResultController : MonoBehaviour
     [SerializeField] private StageGoal _goal;
     [SerializeField] private AirDefenseZone _airDefenseZone;
     [SerializeField] private TimeDilationController _timeDilation;
+    [SerializeField, Tooltip("プレイヤー死亡時にリザルトへ進む前に再生する墜落演出。")]
+    private AircraftCrashSequence _crashSequence;
     [SerializeField, Tooltip("結果を表示するシーン名")] private string _resultSceneName = "Result";
 
     private GameRunOutcome _pendingOutcome;
@@ -50,8 +54,7 @@ public class StageResultController : MonoBehaviour
         GameRunOutcome outcome = _playerHealth.IsDead ? GameRunOutcome.Failure : _pendingOutcome;
         _timer.StopCountDown();
         if (_timeDilation != null) _timeDilation.Stop();
-        GameRunResult.Set(outcome, gameObject.scene.buildIndex);
-        SceneLoader.LoadScene(_resultSceneName);
+        StartCoroutine(ShowResult(outcome));
     }
 
     /// <summary>
@@ -88,5 +91,17 @@ public class StageResultController : MonoBehaviour
 
         if (_pendingOutcome == GameRunOutcome.None)
             _pendingOutcome = GameRunOutcome.Success;
+    }
+
+    /// <summary>
+    ///     死亡時のカットを再生し、終了したステージの情報と結果を渡す。
+    /// </summary>
+    private IEnumerator ShowResult(GameRunOutcome outcome)
+    {
+        if (_playerHealth.IsDead && _crashSequence != null)
+            yield return _crashSequence.Play(_playerHealth);
+
+        GameRunResult.Set(outcome, gameObject.scene.buildIndex);
+        SceneLoader.LoadScene(_resultSceneName);
     }
 }

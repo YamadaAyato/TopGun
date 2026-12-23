@@ -92690,7 +92690,7 @@ GameObject:
   - component: {fileID: 266386303}
   - component: {fileID: 266386302}
   m_Layer: 0
-  m_Name: JustEvadeVisuals
+  m_Name: AircraftCrashSequence
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -92705,15 +92705,24 @@ MonoBehaviour:
   m_GameObject: {fileID: 266386301}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 74aaed67c4b091141801f515db3f304c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::JustEvadeMonochrome
+  m_Script: {fileID: 11500000, guid: 82711d4d311845c09d3a3e4b1ef36b2f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::AircraftCrashSequence
   _camera: {fileID: 330585545}
-  _timeDilation: {fileID: 419704225}
-  _explosionLayer: 30
-  _fadeOutDuration: 0.3
-  _explosionCamera: {fileID: 1804714307}
-  _volumePriority: 1000
+  _flightHud: {fileID: 2119968762}
+  _bulletCamera: {fileID: 2042415283}
+  _crashSound: {fileID: 8300000, guid: cbdfcbc0fdc56364bb6d8809f17be867, type: 3}
+  _engineEffects:
+  - {fileID: 2129999921}
+  - {fileID: 2129999922}
+  - {fileID: 2129999923}
+  - {fileID: 2129999924}
+  _duration: 1.5
+  _cameraBlendDuration: 0.26
+  _cameraOffset: {x: 7, y: 4, z: -12}
+  _speedLimit: 42
+  _initialDropSpeed: 10
+  _crashVolume: 0.35
 --- !u!4 &266386303
 Transform:
   m_ObjectHideFlags: 0
@@ -145199,6 +145208,7 @@ MonoBehaviour:
   _goal: {fileID: 929337495}
   _airDefenseZone: {fileID: 1355292486}
   _timeDilation: {fileID: 419704225}
+  _crashSequence: {fileID: 266386302}
   _resultSceneName: Result
 --- !u!1 &419998426
 GameObject:
@@ -783927,6 +783937,26 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2adb11ff40e6b214780caf67cc5b989a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EvationGauge
+--- !u!4 &2129999921 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1689731844852979699, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2129999922 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6932441229722909931, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2129999923 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3296486948788155122, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2129999924 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7273614409158475208, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4850310086636503338 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8638521208331954471, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}

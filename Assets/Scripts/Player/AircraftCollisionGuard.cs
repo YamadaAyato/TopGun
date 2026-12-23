@@ -10,6 +10,9 @@ public class AircraftCollisionGuard : MonoBehaviour
     /// <summary> 地形への墜落が確定した時のイベント </summary>
     public event Action OnCrashed;
 
+    /// <summary> 地形との衝突で墜落が確定しているか。 </summary>
+    public bool HasCrashed => _crashed;
+
     [SerializeField, Tooltip("地形・障害物として移動経路を検査するレイヤー")] private LayerMask _obstacleLayers = ~0;
     [SerializeField, Min(0f), Tooltip("壁へ向かう速度がこの値以上なら墜落")]
     private float _fatalNormalSpeed = 12f;
