@@ -50,7 +50,7 @@ public class StageResultController : MonoBehaviour
         GameRunOutcome outcome = _playerHealth.IsDead ? GameRunOutcome.Failure : _pendingOutcome;
         _timer.StopCountDown();
         if (_timeDilation != null) _timeDilation.Stop();
-        GameRunResult.Set(outcome);
+        GameRunResult.Set(outcome, gameObject.scene.buildIndex);
         SceneLoader.LoadScene(_resultSceneName);
     }
 

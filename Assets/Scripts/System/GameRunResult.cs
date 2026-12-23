@@ -18,6 +18,9 @@ public static class GameRunResult
     /// <summary> 現在のゲーム結果 </summary>
     public static GameRunOutcome Outcome { get; private set; }
 
+    /// <summary> 終了したステージのビルド番号。 </summary>
+    public static int StageBuildIndex { get; private set; } = -1;
+
     /// <summary>
     ///     ゲームの結果を未設定の状態に戻す
     /// </summary>
@@ -25,14 +28,17 @@ public static class GameRunResult
     public static void Clear()
     {
         Outcome = GameRunOutcome.None;
+        StageBuildIndex = -1;
     }
 
     /// <summary>
     ///     リザルトシーンに渡すゲームの結果を設定する
     /// </summary>
     /// <param name="outcome"> 終了したゲームの結果 </param>
-    public static void Set(GameRunOutcome outcome)
+    /// <param name="stageBuildIndex"> リトライ時にロードするステージのビルド番号 </param>
+    public static void Set(GameRunOutcome outcome, int stageBuildIndex)
     {
         Outcome = outcome;
+        StageBuildIndex = stageBuildIndex;
     }
 }

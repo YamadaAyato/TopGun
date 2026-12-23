@@ -13,4 +13,12 @@ public static class SceneLoader
     {
         SceneManager.LoadScene(sceneName);
     }
+
+    /// <summary>
+    ///     ビルド設定の番号からシーンをロードする。
+    /// </summary>
+    public static void LoadScene(int buildIndex)
+    {
+        SceneManager.LoadScene(buildIndex);
+    }
 }
