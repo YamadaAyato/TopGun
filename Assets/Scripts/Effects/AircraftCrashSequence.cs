@@ -25,8 +25,10 @@ public class AircraftCrashSequence : MonoBehaviour
     [Header("演出設定")]
     [SerializeField, Min(0.2f), Tooltip("余韻を加える前の墜落カットの実時間（秒）")]
     private float _duration = 1.5f;
-    [SerializeField, Min(0f), Tooltip("墜落を見送る時間と暗転後の間に追加する実時間（秒）")]
+    [SerializeField, Min(0f), Tooltip("墜落を見送る時間と結果表示までの間に追加する実時間（秒）")]
     private float _resultLingerDuration = 0.8f;
+    [SerializeField, Range(-8f, 0f), Tooltip("墜落カット終了後の背景に適用する露出")]
+    private float _resultExposure = -1.4f;
     [SerializeField, Min(0.01f), Tooltip("通常視点から墜落カットへ移る時間（秒）。")]
     private float _cameraBlendDuration = 0.26f;
     [SerializeField, Tooltip("墜落カメラの横・上・後方の距離。")]
@@ -56,8 +58,8 @@ public class AircraftCrashSequence : MonoBehaviour
     private readonly RaycastHit[] _cameraHits = new RaycastHit[16];
 
     private const float MONOCHROME_FADE = 0.16f;
-    private const float BLACKOUT_DURATION = 0.4f;
-    private const float MAX_BLACKOUT_HOLD_DURATION = 0.2f;
+    private const float RESULT_FADE_DURATION = 0.4f;
+    private const float MAX_RESULT_HOLD_DURATION = 0.2f;
 
     /// <summary>
     ///     死亡した機体の操縦を終了し、墜落カットを最後まで再生する。
@@ -81,25 +83,25 @@ public class AircraftCrashSequence : MonoBehaviour
         PlayImpactEffects();
         StartMonochrome();
 
-        float blackoutHoldDuration = Mathf.Min(_resultLingerDuration, MAX_BLACKOUT_HOLD_DURATION);
-        float cutDuration = _duration + _resultLingerDuration - blackoutHoldDuration;
-        float blackoutStart = Mathf.Max(0f, cutDuration - BLACKOUT_DURATION);
+        float holdDuration = Mathf.Min(_resultLingerDuration, MAX_RESULT_HOLD_DURATION);
+        float cutDuration = _duration + _resultLingerDuration - holdDuration;
+        float fadeStart = Mathf.Max(0f, cutDuration - RESULT_FADE_DURATION);
         float elapsed = 0f;
         while (elapsed < cutDuration)
         {
             UpdateCamera(elapsed);
             _volume.weight = Mathf.Clamp01(elapsed / MONOCHROME_FADE);
-            _colorAdjustments.postExposure.value = Mathf.Lerp(0f, -8f,
-                Mathf.InverseLerp(blackoutStart, cutDuration, elapsed));
+            _colorAdjustments.postExposure.value = Mathf.Lerp(0f, _resultExposure,
+                Mathf.InverseLerp(fadeStart, cutDuration, elapsed));
             yield return null;
             elapsed += Time.unscaledDeltaTime;
         }
 
         _volume.weight = 1f;
-        _colorAdjustments.postExposure.value = -8f;
-        if (blackoutHoldDuration > 0f)
+        _colorAdjustments.postExposure.value = _resultExposure;
+        if (holdDuration > 0f)
         {
-            yield return new WaitForSecondsRealtime(blackoutHoldDuration);
+            yield return new WaitForSecondsRealtime(holdDuration);
         }
     }
 

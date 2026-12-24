@@ -11,7 +11,7 @@ public enum GameRunOutcome
 }
 
 /// <summary>
-///     ゲームシーンからリザルトシーンへ渡す結果を保持するクラス
+///     ステージの結果とリトライ先を保持するクラス
 /// </summary>
 public static class GameRunResult
 {

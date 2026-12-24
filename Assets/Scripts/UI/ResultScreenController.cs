@@ -16,8 +16,8 @@ public class ResultScreenController : MonoBehaviour
     [SerializeField, Tooltip("タイトルへ戻る際のシーン名")] private string _titleSceneName = "Title";
 
     [Header("表示設定")]
-    [SerializeField, Tooltip("成功時に表示する文字")] private string _successText = "成功";
-    [SerializeField, Tooltip("失敗時に表示する文字")] private string _failureText = "失敗";
+    [SerializeField, Tooltip("成功時に表示する文字")] private string _successText = "ミッション成功";
+    [SerializeField, Tooltip("失敗時に表示する文字")] private string _failureText = "ミッション失敗";
     [SerializeField, Tooltip("結果が未設定の場合に表示する文字")] private string _defaultText = "リザルト";
     [SerializeField, Tooltip("成功時の文字色")] private Color _successColor = new Color(0.35f, 0.9f, 0.75f);
     [SerializeField, Tooltip("失敗時の文字色")] private Color _failureColor = new Color(1f, 0.4f, 0.4f);
@@ -59,7 +59,8 @@ public class ResultScreenController : MonoBehaviour
 
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        if (EventSystem.current != null)
+        // 成功後の操縦入力でリトライボタンが押されないよう、失敗時だけフォーカスを移す
+        if (GameRunResult.Outcome == GameRunOutcome.Failure && EventSystem.current != null)
             EventSystem.current.SetSelectedGameObject(_canRetry ? _retryButton.gameObject : _titleButton.gameObject);
     }
 

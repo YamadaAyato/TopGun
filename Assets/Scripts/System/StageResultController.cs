@@ -1,9 +1,10 @@
 using System.Collections;
 
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>
-///     ゴール・死亡・時間切れ・防空圏の通知を受け、リザルトシーンへの遷移を管理するクラス
+///     ステージの結果を確定し、演出の終了後に同じシーンで結果を表示する
 /// </summary>
 public class StageResultController : MonoBehaviour
 {
@@ -13,12 +14,17 @@ public class StageResultController : MonoBehaviour
     [SerializeField] private StageGoal _goal;
     [SerializeField] private AirDefenseZone _airDefenseZone;
     [SerializeField] private TimeDilationController _timeDilation;
-    [SerializeField, Tooltip("プレイヤー死亡時にリザルトへ進む前に再生する墜落演出。")]
+    [SerializeField, Tooltip("プレイヤー死亡時に結果表示の前に再生する墜落演出")]
     private AircraftCrashSequence _crashSequence;
-    [SerializeField, Tooltip("結果を表示するシーン名")] private string _resultSceneName = "Result";
+
+    [SerializeField, Min(0f), Tooltip("ゴールを通過してから結果を表示するまでの時間（秒）")]
+    private float _goalCoastDuration = 0.6f;
 
     private GameRunOutcome _pendingOutcome;
-    private bool _isTransitioning;
+    private bool _resultStarted;
+    private GameObject _resultOverlayPrefab;
+
+    private const string RESULT_OVERLAY_RESOURCE = "MissionResultOverlay";
 
     private void OnEnable()
     {
@@ -31,6 +37,7 @@ public class StageResultController : MonoBehaviour
     private void Start()
     {
         GameRunResult.Clear();
+        _resultOverlayPrefab = Resources.Load<GameObject>(RESULT_OVERLAY_RESOURCE);
 
         // 常駐するScoreManagerも、次のプレイでは0点から始める。
         if (ScoreManager.Instance != null)
@@ -47,8 +54,8 @@ public class StageResultController : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (_isTransitioning || _pendingOutcome == GameRunOutcome.None) return;
-        _isTransitioning = true;
+        if (_resultStarted || _pendingOutcome == GameRunOutcome.None) return;
+        _resultStarted = true;
 
         // ゴールと死亡・時間切れが重なった場合は、失敗を優先する。
         GameRunOutcome outcome = _playerHealth.IsDead ? GameRunOutcome.Failure : _pendingOutcome;
@@ -87,21 +94,41 @@ public class StageResultController : MonoBehaviour
     /// <param name="player"> ゴールを通過したプレイヤー </param>
     private void HandleGoalReached(PlayerHealth player)
     {
-        if (player != _playerHealth || player.IsDead || _isTransitioning) return;
+        if (player != _playerHealth || player.IsDead || _resultStarted) return;
 
         if (_pendingOutcome == GameRunOutcome.None)
             _pendingOutcome = GameRunOutcome.Success;
     }
 
     /// <summary>
-    ///     死亡時のカットを再生し、終了したステージの情報と結果を渡す。
+    ///     ゴール通過または墜落を見届けてから、飛行シーンに結果を重ねる
     /// </summary>
     private IEnumerator ShowResult(GameRunOutcome outcome)
     {
-        if (_playerHealth.IsDead && _crashSequence != null)
-            yield return _crashSequence.Play(_playerHealth);
+        if (outcome == GameRunOutcome.Success)
+        {
+            float displayTime = Time.unscaledTime + _goalCoastDuration;
+            while (!_playerHealth.IsDead && Time.unscaledTime < displayTime)
+            {
+                yield return null;
+            }
+        }
+
+        if (_playerHealth.IsDead)
+        {
+            outcome = GameRunOutcome.Failure;
+            if (_crashSequence != null) yield return _crashSequence.Play(_playerHealth);
+        }
 
         GameRunResult.Set(outcome, gameObject.scene.buildIndex);
-        SceneLoader.LoadScene(_resultSceneName);
+        if (_resultOverlayPrefab == null)
+        {
+            Debug.LogError($"[{nameof(StageResultController)}] 結果表示のプレハブが見つかりません。", this);
+            yield break;
+        }
+
+        // Screen Space Overlay の Canvas はシーンのルートに配置する
+        GameObject overlay = Instantiate(_resultOverlayPrefab);
+        SceneManager.MoveGameObjectToScene(overlay, gameObject.scene);
     }
 }
