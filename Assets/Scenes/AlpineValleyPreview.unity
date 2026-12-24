@@ -92717,12 +92717,20 @@ MonoBehaviour:
   - {fileID: 2129999922}
   - {fileID: 2129999923}
   - {fileID: 2129999924}
+  _aircraftVisual: {fileID: 307634240}
+  _breakupPrefabs:
+  - {fileID: 9071742033666721435, guid: 92a798ac9dc467b47b23b2181187eca5, type: 3}
+  - {fileID: 6341434597304777267, guid: fa3cb407c592fa440997a2d5d819d9f1, type: 3}
+  - {fileID: 8170847592941531869, guid: 62fe7da79115f7d479491d3b0dad32c9, type: 3}
   _duration: 1.5
   _cameraBlendDuration: 0.26
-  _cameraOffset: {x: 7, y: 4, z: -12}
+  _cameraOffset: {x: 9, y: 6, z: -15}
   _speedLimit: 42
   _initialDropSpeed: 10
   _crashVolume: 0.35
+  _explosionCenter: {x: 0.0000029343826, y: 0.50500727, z: -0.040564906}
+  _fragmentSpeed: 9.5
+  _fragmentSpin: 5
 --- !u!4 &266386303
 Transform:
   m_ObjectHideFlags: 0
@@ -108019,6 +108027,11 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 307615047}
   m_Mesh: {fileID: 4300004, guid: e17a253999e7e294981e5ed8ce32646f, type: 3}
+--- !u!4 &307634240 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1110014846921432365, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &308660226
 GameObject:
   m_ObjectHideFlags: 0

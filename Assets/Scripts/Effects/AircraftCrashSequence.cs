@@ -17,6 +17,10 @@ public class AircraftCrashSequence : MonoBehaviour
     [SerializeField] private AudioClip _crashSound;
     [SerializeField, Tooltip("墜落時に止める左右の噴射炎と陽炎。")]
     private Transform[] _engineEffects = System.Array.Empty<Transform>();
+    [SerializeField, Tooltip("墜落時に差し替える通常の機体モデル")]
+    private Transform _aircraftVisual;
+    [SerializeField, Tooltip("墜落ごとに選ぶ破損した胴体と破片のプレハブ")]
+    private GameObject[] _breakupPrefabs = System.Array.Empty<GameObject>();
 
     [Header("演出設定")]
     [SerializeField, Min(0.2f), Tooltip("墜落カットを表示する実時間（秒）。")]
@@ -24,14 +28,21 @@ public class AircraftCrashSequence : MonoBehaviour
     [SerializeField, Min(0.01f), Tooltip("通常視点から墜落カットへ移る時間（秒）。")]
     private float _cameraBlendDuration = 0.26f;
     [SerializeField, Tooltip("墜落カメラの横・上・後方の距離。")]
-    private Vector3 _cameraOffset = new Vector3(7f, 4f, -12f);
+    private Vector3 _cameraOffset = new Vector3(9f, 6f, -15f);
     [SerializeField, Min(1f), Tooltip("空中で死亡した機体が引き継ぐ最大速度。")]
     private float _speedLimit = 42f;
     [SerializeField, Min(0f), Tooltip("空中で姿勢を崩した瞬間に加える降下速度。")]
     private float _initialDropSpeed = 10f;
     [SerializeField, Range(0f, 1f), Tooltip("墜落音の音量。")]
     private float _crashVolume = 0.35f;
+    [SerializeField, Tooltip("自機のルートを基準とした胴体内の爆発位置")]
+    private Vector3 _explosionCenter;
+    [SerializeField, Min(0f), Tooltip("破片が爆発の中心から離れる速度")]
+    private float _fragmentSpeed = 9.5f;
+    [SerializeField, Min(0f), Tooltip("分離時に破片へ追加する角速度")]
+    private float _fragmentSpin = 5f;
 
+    private static GameObject _lastBreakupPrefab;
     private Transform _aircraft;
     private Rigidbody _body;
     private Vector3 _initialCameraOffset;
@@ -98,9 +109,65 @@ public class AircraftCrashSequence : MonoBehaviour
             if (effect != null && effect.IsChildOf(_aircraft)) effect.gameObject.SetActive(false);
         }
 
+        Vector3 explosionPosition = _aircraft.TransformPoint(_explosionCenter);
         ProjectileService projectiles = ProjectileService.Instance;
-        if (projectiles != null) projectiles.SpawnExplosion(ExplosionType.Big, _aircraft);
-        if (_crashSound != null) AudioSource.PlayClipAtPoint(_crashSound, _aircraft.position, _crashVolume);
+        if (projectiles != null) projectiles.SpawnExplosion(ExplosionType.Big, explosionPosition, _aircraft.rotation);
+        if (_crashSound != null) AudioSource.PlayClipAtPoint(_crashSound, explosionPosition, _crashVolume);
+
+        BreakApart(explosionPosition);
+    }
+
+    /// <summary>
+    ///     破損モデルへ切り替え、分離した破片に墜落中の速度を引き継がせる
+    /// </summary>
+    private void BreakApart(Vector3 explosionPosition)
+    {
+        if (_aircraftVisual == null || _aircraftVisual == _aircraft || !_aircraftVisual.IsChildOf(_aircraft)) return;
+
+        GameObject breakupPrefab = ChooseBreakupPrefab();
+        if (breakupPrefab == null) return;
+
+        Collider[] aircraftColliders = _aircraft.GetComponentsInChildren<Collider>();
+        GameObject wreck = Instantiate(breakupPrefab, _aircraftVisual.parent, false);
+        _lastBreakupPrefab = breakupPrefab;
+        wreck.transform.SetLocalPositionAndRotation(_aircraftVisual.localPosition, _aircraftVisual.localRotation);
+        wreck.transform.localScale = _aircraftVisual.localScale;
+        _aircraftVisual.gameObject.SetActive(false);
+
+        Vector3 inheritedVelocity = _body.linearVelocity;
+        foreach (Rigidbody fragment in wreck.GetComponentsInChildren<Rigidbody>())
+        {
+            Vector3 outward = (fragment.position - explosionPosition).normalized;
+            fragment.transform.SetParent(transform, true);
+            fragment.isKinematic = false;
+            fragment.linearVelocity = inheritedVelocity + outward * _fragmentSpeed;
+            fragment.angularVelocity = _body.angularVelocity + Random.onUnitSphere * _fragmentSpin;
+
+            // 分離直後から地形には当たり、元の機体との接触で弾き戻されるのを防ぐ
+            if (!fragment.TryGetComponent(out Collider fragmentCollider)) continue;
+            foreach (Collider aircraftCollider in aircraftColliders)
+            {
+                if (aircraftCollider.attachedRigidbody == _body)
+                    Physics.IgnoreCollision(fragmentCollider, aircraftCollider);
+            }
+        }
+    }
+
+    /// <summary>
+    ///     リトライで同じ破損が続かないよう、前回のプレハブを除いて選ぶ
+    /// </summary>
+    private GameObject ChooseBreakupPrefab()
+    {
+        if (_breakupPrefabs.Length == 0) return null;
+        if (_breakupPrefabs.Length == 1) return _breakupPrefabs[0];
+
+        int lastIndex = System.Array.IndexOf(_breakupPrefabs, _lastBreakupPrefab);
+        if (lastIndex < 0) return _breakupPrefabs[Random.Range(0, _breakupPrefabs.Length)];
+
+        int index = Random.Range(0, _breakupPrefabs.Length - 1);
+        if (index >= lastIndex) index++;
+
+        return _breakupPrefabs[index];
     }
 
     /// <summary>
@@ -173,7 +240,10 @@ public class AircraftCrashSequence : MonoBehaviour
         for (int i = 0; i < count; i++)
         {
             RaycastHit hit = _cameraHits[i];
-            if (hit.collider.attachedRigidbody == _body || hit.collider.transform.IsChildOf(_aircraft)) continue;
+            Transform obstacle = hit.collider.transform;
+            if (hit.collider.attachedRigidbody == _body || obstacle.IsChildOf(_aircraft) ||
+                obstacle.IsChildOf(transform)) continue;
+
             distance = Mathf.Min(distance, Mathf.Max(0.3f, hit.distance - 0.1f));
         }
 

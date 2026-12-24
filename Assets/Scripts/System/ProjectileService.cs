@@ -62,11 +62,16 @@ public class ProjectileService : MonoBehaviour
     /// <summary>
     ///     爆発エフェクトをスポーンする
     /// </summary>
-    /// <param name="point"> 銃口 </param>
-    /// <param name="shooter"> 撃ち手 </param>
-    /// <param name="dir"> ターゲット </param>
-    /// <returns></returns>
+    /// <param name="point"> 爆発の位置と向き </param>
     public ExplosionFx SpawnExplosion(ExplosionType type,Transform point)
+    {
+        return SpawnExplosion(type, point.position, point.rotation);
+    }
+
+    /// <summary>
+    ///     指定されたワールド座標と向きで爆発を再生する
+    /// </summary>
+    public ExplosionFx SpawnExplosion(ExplosionType type, Vector3 position, Quaternion rotation)
     {
         ExplosionFx explosion = type switch
         {
@@ -75,7 +80,7 @@ public class ProjectileService : MonoBehaviour
             _ => null
         };
 
-        explosion.transform.SetPositionAndRotation(point.position, point.rotation);
+        explosion.transform.SetPositionAndRotation(position, rotation);
         explosion.Play(type switch
         {
             ExplosionType.Small => ReturnSmallExplosion,
