@@ -241,11 +241,16 @@ public class PlayerEvadeController : MonoBehaviour
             _counterToken.AddToken(1);
             _targetMemory?.SetBullet(bullet);
 
-            ScoreManager.Instance.AddScore(300, ScorePopupReason.JustEvade);
-            AudioManager.Instance.PlaySE3D("JustEvade", transform.position);
+            // スコアや効果音の参照が取れない場合でも、回避成功を通知する
+            GameEvents.OnJustEvade?.Invoke();
+
+            ScoreManager scoreManager = ScoreManager.Instance;
+            if (scoreManager != null) scoreManager.AddScore(300, ScorePopupReason.JustEvade);
+
+            AudioManager audioManager = AudioManager.Instance;
+            if (audioManager != null) audioManager.PlaySE3D("JustEvade", transform.position);
 
             _evasionGauge?.RecoverCharge(1);
-            GameEvents.OnJustEvade?.Invoke();
 
             // ホーミング弾を回避した場合の特別処理
             bool isHoming = bullet.GetComponent<EnemyHomingBullet>() != null;
