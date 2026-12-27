@@ -92706,7 +92706,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 82711d4d311845c09d3a3e4b1ef36b2f, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AircraftCrashSequence
   _camera: {fileID: 330585545}
   _flightHud: {fileID: 2119968762}
@@ -92723,6 +92723,8 @@ MonoBehaviour:
   - {fileID: 6341434597304777267, guid: fa3cb407c592fa440997a2d5d819d9f1, type: 3}
   - {fileID: 8170847592941531869, guid: 62fe7da79115f7d479491d3b0dad32c9, type: 3}
   _duration: 1.5
+  _resultLingerDuration: 0.8
+  _resultExposure: -1.4
   _cameraBlendDuration: 0.26
   _cameraOffset: {x: 9, y: 6, z: -15}
   _speedLimit: 42
@@ -145222,7 +145224,7 @@ MonoBehaviour:
   _airDefenseZone: {fileID: 1355292486}
   _timeDilation: {fileID: 419704225}
   _crashSequence: {fileID: 266386302}
-  _resultSceneName: Result
+  _goalCoastDuration: 0.6
 --- !u!1 &419998426
 GameObject:
   m_ObjectHideFlags: 0
@@ -776438,6 +776440,26 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2129999910}
   m_CullTransparentMesh: 1
+--- !u!4 &2129999921 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1689731844852979699, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2129999922 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6932441229722909931, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2129999923 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3296486948788155122, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &2129999924 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7273614409158475208, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
+  m_PrefabInstance: {fileID: 4850310086636503335}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &2130217406
 GameObject:
   m_ObjectHideFlags: 0
@@ -783952,26 +783974,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2adb11ff40e6b214780caf67cc5b989a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EvationGauge
---- !u!4 &2129999921 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1689731844852979699, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
-  m_PrefabInstance: {fileID: 4850310086636503335}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2129999922 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 6932441229722909931, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
-  m_PrefabInstance: {fileID: 4850310086636503335}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2129999923 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3296486948788155122, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
-  m_PrefabInstance: {fileID: 4850310086636503335}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2129999924 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7273614409158475208, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
-  m_PrefabInstance: {fileID: 4850310086636503335}
-  m_PrefabAsset: {fileID: 0}
 --- !u!4 &4850310086636503338 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8638521208331954471, guid: 0c1ccb28019971f41a5f9dd0c27b99e2, type: 3}
