@@ -69,6 +69,7 @@ public class AircraftCrashSequence : MonoBehaviour
         if (_camera == null || player == null || !player.TryGetComponent(out _body)) yield break;
 
         _aircraft = player.transform;
+        JustEvadeBlurController.Stop(_camera);
         if (_flightHud != null) _flightHud.enabled = false;
         if (_bulletCamera != null) _bulletCamera.Hide();
         if (_camera.TryGetComponent(out CinemachineBrain brain)) brain.enabled = false;

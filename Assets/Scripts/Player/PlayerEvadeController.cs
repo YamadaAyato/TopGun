@@ -9,6 +9,10 @@ public class PlayerEvadeController : MonoBehaviour
     /// <summary> 回避動作中かどうかを取得する </summary>
     public bool IsEvading => _isEvading;
 
+    /// <summary> 機体の回避動作か、ジャスト回避のスロー演出が続いているかを取得する </summary>
+    internal bool IsEvadePresentationPlaying => isActiveAndEnabled &&
+        (IsEvading || (_timeDilationController != null && _timeDilationController.IsPlaying));
+
     [Header("参照")]
     [SerializeField] private JustEvadeDetector _justEvadeDetector;
     [SerializeField] private CounterToken _counterToken;
@@ -242,7 +246,7 @@ public class PlayerEvadeController : MonoBehaviour
             _targetMemory?.SetBullet(bullet);
 
             // スコアや効果音の参照が取れない場合でも、回避成功を通知する
-            GameEvents.OnJustEvade?.Invoke();
+            GameEvents.OnJustEvade?.Invoke(this);
 
             ScoreManager scoreManager = ScoreManager.Instance;
             if (scoreManager != null) scoreManager.AddScore(300, ScorePopupReason.JustEvade);

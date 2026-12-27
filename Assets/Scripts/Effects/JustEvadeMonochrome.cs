@@ -100,7 +100,7 @@ public class JustEvadeMonochrome : MonoBehaviour
     /// <summary>
     ///     ジャスト回避が成功した瞬間に白黒へ切り替える
     /// </summary>
-    private void HandleJustEvade()
+    private void HandleJustEvade(PlayerEvadeController _)
     {
         _active = true;
         _volume.weight = 1;

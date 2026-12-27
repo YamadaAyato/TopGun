@@ -528830,10 +528830,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3fe67607827cbaa4fbcaceadd4df2019, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JustEvadeBlurController
-  _volume: {fileID: 1018709710}
+  _camera: {fileID: 0}
   _boostTime: 0.05
   _holdTime: 0.05
   _returnTime: 0.2
+  _sustainDurationMultiplier: 4
   _blurStrength: 1
 --- !u!1001 &1452437406
 PrefabInstance:

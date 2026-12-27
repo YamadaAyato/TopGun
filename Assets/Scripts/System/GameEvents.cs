@@ -18,8 +18,8 @@ public static class GameEvents
     /// <summary> スコアが追加されたときのイベント </summary>
     public static event Action<int, ScorePopupReason> OnScoreAdd;
 
-    /// <summary> プレイヤーがジャスト回避したときのイベント </summary>
-    public static Action OnJustEvade;
+    /// <summary> ジャスト回避したプレイヤーの回避コントローラーを通知するイベント </summary>
+    public static Action<PlayerEvadeController> OnJustEvade;
 
     /// <summary> フレアの迎撃爆発を通知する </summary>
     public static Action<ExplosionFx> OnFlareExplosion;

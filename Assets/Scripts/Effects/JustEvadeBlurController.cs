@@ -1,85 +1,91 @@
-using DG.Tweening;
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 
 /// <summary>
-///     ジャスト回避時の「視野がぼやける」演出を制御するクラス
+///     ジャスト回避が成功したときだけ、自機カメラの周辺ぼかしを再生する
 /// </summary>
 public sealed class JustEvadeBlurController : MonoBehaviour
 {
-    [Header("Volume")]
-    [SerializeField] private Volume _volume;
-    [Header("Timing")]
-    [SerializeField] private float _boostTime = 0.05f;
-    [SerializeField] private float _holdTime = 0.05f;
-    [SerializeField] private float _returnTime = 0.20f;
-    [Header("Blur (Depth Of Field - Gaussian)")]
-    [SerializeField, Tooltip("ぼかしの強さ（大きいほど強い）")]
-    private float _blurStrength = 1.0f;
+    [Header("参照")]
+    [SerializeField, Tooltip("省略した場合は MainCamera タグのカメラを使用する")]
+    private Camera _camera;
 
-    private DepthOfField _dof;
-    private Tween _tween;
+    [Header("演出設定")]
+    [SerializeField, Min(0f), Tooltip("ぼかしが強くなるまでの実時間（秒）")]
+    private float _boostTime = 0.05f;
+    [SerializeField, Min(0f), Tooltip("回避動作とスロー演出が両方終わってからぼかしが消えるまでの実時間（秒）")]
+    private float _returnTime = 0.20f;
+    [SerializeField, Range(0f, 1f), Tooltip("周辺ぼかしの最大強度")]
+    private float _blurStrength = 1f;
 
-    // 戻し先（基準値）
-    private float _baseStart;
-    private float _baseEnd;
-    private bool _baseActive;
+    private static JustEvadeBlurController _activeController;
+    private Camera _activeCamera;
+    private PlayerEvadeController _evadeController;
+    private float _startedAt;
+    private float _returnStartedAt;
 
     /// <summary>
-    /// ジャスト回避時の「視野がぼやける」演出を再生する
-    /// （後から別演出を足すときもここに追記していけばOK）
+    ///     成功した回避の進行に合わせて周辺ぼかしを再生する
     /// </summary>
-    public void Play()
+    public void Play(PlayerEvadeController evadeController)
     {
-        if (_dof == null) return;
+        if (!isActiveAndEnabled) return;
 
-        _tween?.Kill();
+        _activeCamera = _camera != null ? _camera : Camera.main;
+        if (_activeCamera == null) return;
 
-        // DoFを有効化（元が無効なら一時的にON）
-        _dof.active = true;
-
-        // ぼかしを強くするターゲット
-        // Start を手前に、End を手前に寄せると“全体がぼけやすい”
-        float targetStart = Mathf.Max(0.01f, _baseStart * 0.25f);
-        float targetEnd = Mathf.Max(targetStart + 0.01f, _baseEnd * (1f - 0.35f * _blurStrength));
-
-        _tween = DOTween.Sequence()
-            .Append(DOVirtual.Float(_dof.gaussianStart.value, targetStart, _boostTime, v => _dof.gaussianStart.value = v))
-            .Join(DOVirtual.Float(_dof.gaussianEnd.value, targetEnd, _boostTime, v => _dof.gaussianEnd.value = v))
-            .AppendInterval(_holdTime)
-            .Append(DOVirtual.Float(_dof.gaussianStart.value, _baseStart, _returnTime, v => _dof.gaussianStart.value = v).SetEase(Ease.OutQuad))
-            .Join(DOVirtual.Float(_dof.gaussianEnd.value, _baseEnd, _returnTime, v => _dof.gaussianEnd.value = v).SetEase(Ease.OutQuad))
-            .OnComplete(() =>
-            {
-                // 元々DoFが無効だったなら戻す
-                _dof.active = _baseActive;
-            })
-            .SetUpdate(true);
+        _evadeController = evadeController;
+        _startedAt = Time.unscaledTime;
+        _returnStartedAt = float.PositiveInfinity;
+        _activeController = this;
     }
 
-    private void Awake()
+    /// <summary>
+    ///     指定したカメラのぼかしを終了する
+    /// </summary>
+    internal static void Stop(Camera camera)
     {
-        if (_volume == null) _volume = FindFirstObjectByType<Volume>();
-        if (_volume == null || _volume.profile == null)
+        if (_activeController != null && _activeController._activeCamera == camera)
+            _activeController = null;
+    }
+
+    /// <summary>
+    ///     描画対象のカメラで、現在の演出強度を取得する
+    /// </summary>
+    internal static bool TryGetStrength(Camera camera, out float strength)
+    {
+        strength = 0f;
+        JustEvadeBlurController controller = _activeController;
+        if (controller == null || controller._activeCamera != camera) return false;
+
+        float now = Time.unscaledTime;
+        float elapsed = now - controller._startedAt;
+        if (elapsed < controller._boostTime)
         {
-            Debug.LogError("JustEvadeBlurController: Volume/Profile not found.");
-            enabled = false;
-            return;
+            strength = Mathf.SmoothStep(0f, controller._blurStrength, elapsed / controller._boostTime);
+            return strength > 0f;
         }
 
-        if (!_volume.profile.TryGet(out _dof) || _dof == null)
+        // 回避動作とスローが終わった最初のフレームから減衰を始める
+        if (float.IsPositiveInfinity(controller._returnStartedAt))
         {
-            Debug.LogError("JustEvadeBlurController: Depth Of Field override not found in Volume Profile.");
-            enabled = false;
-            return;
+            if (controller._evadeController != null && controller._evadeController.IsEvadePresentationPlaying)
+            {
+                strength = controller._blurStrength;
+                return strength > 0f;
+            }
+
+            controller._returnStartedAt = now;
         }
 
-        // Gaussian前提：Start/Endを使ってぼかし量を作る
-        _baseActive = _dof.active;
+        float returnElapsed = now - controller._returnStartedAt;
+        if (returnElapsed >= controller._returnTime)
+        {
+            _activeController = null;
+            return false;
+        }
 
-        _baseStart = _dof.gaussianStart.value;
-        _baseEnd = _dof.gaussianEnd.value;
+        strength = Mathf.SmoothStep(controller._blurStrength, 0f, returnElapsed / controller._returnTime);
+        return strength > 0f;
     }
 
     private void OnEnable()
@@ -90,16 +96,6 @@ public sealed class JustEvadeBlurController : MonoBehaviour
     private void OnDisable()
     {
         GameEvents.OnJustEvade -= Play;
-        _tween?.Kill();
-        _tween = null;
-        RestoreBase();
-    }
-
-    private void RestoreBase()
-    {
-        if (_dof == null) return;
-        _dof.gaussianStart.value = _baseStart;
-        _dof.gaussianEnd.value = _baseEnd;
-        _dof.active = _baseActive;
+        if (_activeController == this) _activeController = null;
     }
 }
