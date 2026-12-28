@@ -27,8 +27,13 @@ Material:
     m_Floats:
     - _BlurRadius: 24
     - _ClearRadius: 0.35
+    - _EvadeColorStrength: 0.65
     - _FullBlurRadius: 0.72
+    - _LowHealthColorStrength: 0.35
+    - _LowHealthThreshold: 30
     - _Strength: 0
-    m_Colors: []
+    m_Colors:
+    - _EvadeColorFilter: {r: 0.78, g: 0.87, b: 0.99, a: 1}
+    - _LowHealthColor: {r: 0.40784314, g: 0, b: 0.05882353, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
