@@ -3897,10 +3897,7 @@ MonoBehaviour:
   _rerollInterval: 6
   _minSeparation: 15
   _avoidDistance: 30
-  _avoidStrength: 1.2
-  _obstacleLayer:
-    serializedVersion: 2
-    m_Bits: 4
+  _terrainRadius: 3.9
   _visual: {fileID: 1322869609}
   _rollMaxAngle: 90
   _rollResponse: 4

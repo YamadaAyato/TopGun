@@ -25,9 +25,10 @@ public class ChaserEnemy : EnemyBase
     [SerializeField, Tooltip("回り込み方向を更新する間隔")] private float _rerollInterval;
     [SerializeField, Tooltip("プレイヤーに近づきすぎないための最小距離")] private float _minSeparation;
     [Header("障害物回避")]
-    [SerializeField, Tooltip("前方に障害物を検知する距離")] private float _avoidDistance;
-    [SerializeField, Tooltip("回避オフセットの強さ")] private float _avoidStrength;
-    [SerializeField, Tooltip("障害物として扱うレイヤー")] private LayerMask _obstacleLayer;
+    [SerializeField, Min(1f), Tooltip("前方の地形を先読みする最低距離")]
+    private float _avoidDistance = 120f;
+    [SerializeField, Min(0.1f), Tooltip("翼まで含めて地形から離す機体の半径")]
+    private float _terrainRadius = 3.9f;
     [Header("ロール演出（見た目）")]
     [SerializeField, Tooltip("ロール演出を適用する見た目用Transform")] private Transform _visual;
     [SerializeField, Tooltip("最大ロール角度")] private float _rollMaxAngle;
@@ -41,9 +42,12 @@ public class ChaserEnemy : EnemyBase
     private Vector3 _orbitDirLocal = new Vector3(1f, 0.3f, 0f);
     private float _rerollTimer;
     private float _cooldownTimer;
+    private readonly TerrainAvoidance _terrainAvoidance = new();
 
     // 見た目用の基準回転
     private Quaternion _visualBaseLocalRot = Quaternion.identity;
+
+    private const float TERRAIN_MARGIN = 0.08f;
 
     private void Start()
     {
@@ -54,6 +58,12 @@ public class ChaserEnemy : EnemyBase
         _rerollTimer = _rerollInterval;
 
         _currentSpeed = _minSpeed;
+        _terrainAvoidance.Reset();
+    }
+
+    private void OnDisable()
+    {
+        _terrainAvoidance.Reset();
     }
 
     private void Update()
@@ -123,25 +133,13 @@ public class ChaserEnemy : EnemyBase
     }
 
     /// <summary>
-    ///     前方に障害物がある場合、狙い地点をずらして回避する
+    ///     前方かプレイヤーへの経路が塞がれたときは、通れる中継点へ向かう
     /// </summary>
     private void ApplyObstacleAvoidance(ref Vector3 aimPoint)
     {
-        // 前方に障害物があるか確認する
-        if (!Physics.Raycast(transform.position, transform.forward,
-            out RaycastHit hit, _avoidDistance, _obstacleLayer))
-            return;
-
-        // 壁から離れる方向（水平）を作る
-        Vector3 away =
-            Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized;
-
-        if (away.sqrMagnitude < 0.001f)
-            away = transform.right;
-
-        // 近いほど強く避ける係数を作る
-        float t = 1f - hit.distance / _avoidDistance;
-        aimPoint += away * _avoidStrength * t * _orbitRadius;
+        float lookAhead = TerrainAvoidance.GetLookAhead(_currentSpeed, _turnSpeedDeg, _avoidDistance);
+        if (_terrainAvoidance.TryGetWaypoint(transform.position, transform.forward, aimPoint, _terrainRadius, lookAhead, out Vector3 waypoint))
+            aimPoint = waypoint;
     }
 
     /// <summary>
@@ -184,7 +182,7 @@ public class ChaserEnemy : EnemyBase
     /// </summary>
     private void MoveForward()
     {
-        transform.position += transform.forward * _currentSpeed * Time.deltaTime;
+        MoveOutsideTerrain(transform.forward * (_currentSpeed * Time.deltaTime));
     }
 
     /// <summary>
@@ -196,8 +194,40 @@ public class ChaserEnemy : EnemyBase
         float dist = fromPlayer.magnitude;
         if (dist < _minSeparation && dist > 0.0001f)
         {
-            transform.position += fromPlayer.normalized * (_minSeparation - dist);
+            MoveOutsideTerrain(fromPlayer.normalized * (_minSeparation - dist));
         }
+    }
+
+    /// <summary>
+    ///     機体全体の移動を壁の手前で止め、移動の残りを安全な範囲で壁沿いへ逃がす
+    /// </summary>
+    private void MoveOutsideTerrain(Vector3 displacement)
+    {
+        float distance = displacement.magnitude;
+        if (distance <= 0f) return;
+
+        Vector3 origin = transform.position;
+        Vector3 direction = displacement / distance;
+        if (!FlightTerrain.TryCast(origin, _terrainRadius, direction, distance, out RaycastHit hit))
+        {
+            transform.position = origin + displacement;
+            return;
+        }
+
+        float travel = Mathf.Clamp(hit.distance - TERRAIN_MARGIN, 0f, distance);
+        Vector3 safePosition = origin + direction * travel;
+        Vector3 slide = Vector3.ProjectOnPlane(direction * (distance - travel), hit.normal);
+        float slideDistance = slide.magnitude;
+        if (slideDistance > 0.001f)
+        {
+            Vector3 slideDirection = slide / slideDistance;
+            if (FlightTerrain.TryCast(safePosition, _terrainRadius, slideDirection, slideDistance, out RaycastHit slideHit))
+                slideDistance = Mathf.Max(0f, slideHit.distance - TERRAIN_MARGIN);
+
+            safePosition += slideDirection * slideDistance;
+        }
+
+        transform.position = safePosition;
     }
 
     /// <summary>
