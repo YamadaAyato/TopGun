@@ -18,6 +18,16 @@ public class PlayerCounterGunner : MonoBehaviour
     [SerializeField, Tooltip("リング状にずらす半径")] private float _ringRadius;
     [SerializeField, Tooltip("弾のPoolカウント")] private int _poolInitCount;
 
+    [Header("翼下発射")]
+    [SerializeField, Tooltip("回避中の姿勢に合わせて発射位置を決める機体モデル")]
+    private Transform _wingLaunchFrame;
+    [SerializeField, Tooltip("機体モデル基準の右側発射位置。左側はXを反転する")]
+    private Vector3 _wingLaunchOffset = new Vector3(3.8f, 0.35f, -1.6f);
+    [SerializeField, Min(0f), Tooltip("片翼に並ぶ発射位置の間隔")]
+    private float _wingLaunchSpacing = 1f;
+    [SerializeField, Tooltip("左右の翼下で一度だけ光る発射エフェクト")]
+    private ParticleSystem _launchFlash;
+
     private CounterToken _counterToken;
     private PlayerInputHandler _inputHandler;
     private float _counterCooldownTimer;
@@ -66,7 +76,7 @@ public class PlayerCounterGunner : MonoBehaviour
     /// </summary>
     private void TryCounterAttack()
     {
-        if (_counterToken.CurrentToken < _counterCost) return;
+        if (_burstCount <= 0 || _counterToken.CurrentToken < _counterCost) return;
 
         // ターゲットを取得
         Transform target = _targetMemory.CurrentTarget;
@@ -76,40 +86,86 @@ public class PlayerCounterGunner : MonoBehaviour
 
         _counterToken.UseToken(_counterCost);
 
-        // リング状に弾を複数生成する
+        int volley = _bulletCameraController != null ? _bulletCameraController.BeginVolley() : 0;
+        PlayerCounterBullet firstBullet = SpawnVolley(target, volley);
+        PlayLaunchEffects(firstBullet);
+
+        _counterCooldownTimer = _counterColdown;
+        _targetMemory.Clear();
+    }
+
+    /// <summary>
+    ///     同じフレームに左右の翼下から発射し、前進後にリング状へ広げる
+    /// </summary>
+    private PlayerCounterBullet SpawnVolley(Transform target, int volley)
+    {
+        PlayerCounterBullet firstBullet = null;
+        int rightCount = (_burstCount + 1) / 2;
+        float angleStep = 2f * Mathf.PI / _burstCount;
+        Vector3 launchForward = _muzzle.forward;
+        Quaternion launchRotation = Quaternion.LookRotation(launchForward, Vector3.up);
+        Vector3 spreadRight = _wingLaunchFrame != null
+            ? Vector3.ProjectOnPlane(_wingLaunchFrame.right, launchForward).normalized
+            : _muzzle.right;
+        if (spreadRight == Vector3.zero) spreadRight = _muzzle.right;
+        Vector3 spreadUp = Vector3.Cross(launchForward, spreadRight);
+
         for (int i = 0; i < _burstCount; i++)
         {
-            // 円周上の位置を計算
-            float rad = (Mathf.PI * 2f) * (i / (float)_burstCount);
+            // 右側の発射弾をリングの右半分、左側を左半分に広げる
+            float angle = (i - (rightCount - 1) * 0.5f) * angleStep;
+            Vector3 ringPosition = _muzzle.position +
+                spreadRight * (Mathf.Cos(angle) * _ringRadius) +
+                spreadUp * (Mathf.Sin(angle) * _ringRadius);
+            bool right = i < rightCount;
+            int wingIndex = right ? i : i - rightCount;
+            int wingCount = right ? rightCount : _burstCount - rightCount;
+            float wingOffset = (wingIndex - (wingCount - 1) * 0.5f) * _wingLaunchSpacing;
+            Vector3 launchPosition = _wingLaunchFrame != null ? GetWingLaunchPosition(right, wingOffset) : ringPosition;
 
-            // 円状の初期位置を計算して、発射位置を決定
-            Vector3 offset =
-                _muzzle.right * (Mathf.Cos(rad) * _ringRadius) +
-                _muzzle.up * (Mathf.Sin(rad) * _ringRadius);
-            Vector3 spawnPos = _muzzle.position + offset;
-
-            // 発射方向を計算
-            Quaternion rot = Quaternion.LookRotation(_muzzle.forward, Vector3.up);
-
-            // 銃弾を生成して発射
             PlayerCounterBullet bullet = _bulletPool.Get();
-            bullet.transform.SetPositionAndRotation(spawnPos, rot);
-
-            // 銃弾にターゲットをセット
+            bullet.transform.SetPositionAndRotation(launchPosition, launchRotation);
             bullet.Spawn(ReturnToPool, transform);
-            bullet.SetTarget(target, _muzzle.forward);
+            bullet.SetTarget(target, launchForward);
+            bullet.SetLaunchSpread(ringPosition - launchPosition);
+            bullet.SetImpactCamera(_bulletCameraController, volley);
+            if (i == 0) firstBullet = bullet;
+        }
 
-            if(i == 0)
+        return firstBullet;
+    }
+
+    /// <summary>
+    ///     翼下の発射位置を回避中の機体姿勢に合わせて求める
+    /// </summary>
+    private Vector3 GetWingLaunchPosition(bool right, float wingOffset)
+    {
+        Vector3 localPosition = _wingLaunchOffset;
+        localPosition.x = (_wingLaunchOffset.x + wingOffset) * (right ? 1f : -1f);
+        return _wingLaunchFrame.TransformPoint(localPosition);
+    }
+
+    /// <summary>
+    ///     一斉発射に合わせて翼下の光、発射音、先頭弾のカメラを再生する
+    /// </summary>
+    private void PlayLaunchEffects(PlayerCounterBullet firstBullet)
+    {
+        if (_launchFlash != null && _wingLaunchFrame != null)
+        {
+            _launchFlash.Play(false);
+            var flash = new ParticleSystem.EmitParams { position = GetWingLaunchPosition(true, 0f) };
+            _launchFlash.Emit(flash, 1);
+            if (_burstCount > 1)
             {
-                // 最初の弾だけカメラを追従させる
-                _bulletCameraController.TryShow(bullet.transform);
-                AudioManager.Instance.PlaySE3D("PlayerMissile",this.transform);
+                flash.position = GetWingLaunchPosition(false, 0f);
+                _launchFlash.Emit(flash, 1);
             }
         }
 
-        // クールダウンタイマーのリセット
-        _counterCooldownTimer = _counterColdown;
-        _targetMemory.Clear();
+        if (_bulletCameraController != null) _bulletCameraController.FollowMissile(firstBullet.transform);
+
+        AudioManager audioManager = AudioManager.Instance;
+        if (audioManager != null) audioManager.PlaySE3D("PlayerMissile", transform);
     }
 
     /// <summary>

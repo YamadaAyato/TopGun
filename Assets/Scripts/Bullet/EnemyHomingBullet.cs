@@ -5,21 +5,18 @@ using UnityEngine;
 /// </summary>
 public class EnemyHomingBullet : HomingBulletBase
 {
-    protected override void HandleHit(Collider other)
+    protected override bool IsDamageTarget(Collider other)
     {
-        if (other.transform == Shooter) return;
+        return other.transform != Shooter && other.TryGetComponent<IDamageable>(out _);
+    }
 
+    protected override void HandleHit(Collider other, Vector3? contactPoint)
+    {
         if (other.TryGetComponent<IDamageable>(out IDamageable hit))
         {
-            ProjectileService.Instance.SpawnExplosion(ExplosionType.Small, this.transform);
+            ProjectileService.Instance.SpawnExplosion(ExplosionType.Small, contactPoint ?? transform.position, transform.rotation);
             hit.TakeDamage(_damage);
             AudioManager.Instance.PlaySE3D("PlayerDamage", this.transform);
-            Release();
-            return;
-        }
-
-        if (other.CompareTag("Obstacle"))
-        {
             Release();
         }
     }

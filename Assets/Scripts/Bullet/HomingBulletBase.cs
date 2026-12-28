@@ -15,6 +15,9 @@ public abstract class HomingBulletBase : BulletBase, IDecoyAttractable
     [Header("デコイ吸い込み")]
     [SerializeField, Tooltip("デコイが移動方向もターゲットへ向けるか")]
     private bool _decoySnapMoveToTarget = true;
+    [Header("地形回避")]
+    [SerializeField, Min(1f), Tooltip("地形を先読みする最低距離")]
+    private float _terrainLookAhead = 65f;
 
     private Transform _defaultTarget;
     private Transform _decoyTarget;
@@ -23,6 +26,8 @@ public abstract class HomingBulletBase : BulletBase, IDecoyAttractable
     private Rigidbody _rb;
     private Quaternion _launchRotation;
     private Vector3 _launchForward;
+    private readonly TerrainAvoidance _terrainAvoidance = new();
+    private bool _launchInterrupted;
 
     /// <summary>
     ///     ターゲットを設定する
@@ -46,105 +51,84 @@ public abstract class HomingBulletBase : BulletBase, IDecoyAttractable
             _decoyTarget = null;
     }
 
-    private void FixedUpdate()
+    protected override void FixedUpdate()
     {
-        // 寿命管理
-        _timer += Time.fixedDeltaTime;
-        if (_timer >= _lifeTime)
-        {
-            Release();
-            return;
-        }
+        if (!AdvanceLifetime()) return;
 
         Transform target = _currentTarget;
-
-        // ホーミング可能か
-        bool canHome = target != null;
-        if (_homingDuration > 0f)
-        {
-            _homingTimer += Time.fixedDeltaTime;
-            if (_homingTimer > _homingDuration) canHome = false;
-        }
-
-        // 前進フェーズ管理
+        _homingTimer += Time.fixedDeltaTime;
         _forwardTimer += Time.fixedDeltaTime;
-        bool isForwardPhase = (_forwardTimer < _initialForwardTime);
+        bool canHome = target != null && (_homingDuration <= 0f || _homingTimer <= _homingDuration);
+        bool isForwardPhase = !_launchInterrupted && _forwardTimer < _initialForwardTime;
 
-        // 初期化
+        Vector3 position = _rb.position;
         Quaternion nextRot = _rb.rotation;
-        Vector3 dir = Vector3.zero;
-        bool hasDir = false;
+        Vector3 forward = nextRot * Vector3.forward;
+        Vector3 aim = Vector3.zero;
+        bool avoidingTerrain = false;
+        if (canHome)
+        {
+            float lookAhead = TerrainAvoidance.GetLookAhead(_bulletSpeed, _turnSpeed, _terrainLookAhead);
+            float targetDistance = Vector3.Distance(position, target.position);
+            Vector3 destination = isForwardPhase
+                ? position + _launchForward * Mathf.Min(lookAhead, targetDistance)
+                : target.position;
+            avoidingTerrain = _terrainAvoidance.TryGetWaypoint(position, forward, destination, SweepRadius, lookAhead, out Vector3 waypoint);
+            aim = (waypoint - position).normalized;
+            if (isForwardPhase && avoidingTerrain)
+            {
+                // 回避中は元の発射方向やリング展開へ戻さない
+                _launchInterrupted = true;
+                isForwardPhase = false;
+            }
+        }
+        else _terrainAvoidance.Reset();
 
+        bool snapToDecoy = !isForwardPhase && !avoidingTerrain && _decoyTarget != null && aim != Vector3.zero;
         if (isForwardPhase)
         {
-            // 発射直後は撃ち手の向きで直進
             nextRot = _launchRotation;
         }
-        else if (canHome && !isForwardPhase)
+        else if (aim != Vector3.zero)
         {
-            Vector3 toTarget = target.position - _rb.position;
-            if (toTarget.sqrMagnitude > 0.0001f)
+            Quaternion desired = Quaternion.LookRotation(aim, Vector3.up);
+            float weight = avoidingTerrain ? 1f : Mathf.Lerp(0.15f, 1f,
+                Mathf.InverseLerp(_maxSeekAngle, 0f, Vector3.Angle(forward, aim)));
+            nextRot = snapToDecoy ? desired : Quaternion.RotateTowards(nextRot, desired, _turnSpeed * weight * Time.fixedDeltaTime);
+        }
+
+        Vector3 moveDir = isForwardPhase ? _launchForward : nextRot * Vector3.forward;
+        if (snapToDecoy && _decoySnapMoveToTarget) moveDir = aim;
+        Vector3 step = moveDir * _bulletSpeed * Time.fixedDeltaTime;
+        if (isForwardPhase)
+        {
+            Vector3 spreadStep = GetForwardLaunchStep(_forwardTimer);
+            if (spreadStep.sqrMagnitude > 0f)
             {
-                dir = toTarget.normalized;
-                hasDir = true;
-
-                // 目標方向への回転を計算
-                Quaternion desired = Quaternion.LookRotation(dir, Vector3.up);
-
-                if (_decoyTarget != null)
-                {
-                    // デコイ吸い込み中は即座に目標方向へ向ける
-                    nextRot = desired;
-                }
-                else
-                {
-                    // 目標方向と現在の前方ベクトルの角度を計算
-                    Vector3 currentForward = _rb.rotation * Vector3.forward;
-                    float angle = Vector3.Angle(currentForward, dir);
-
-                    // 0〜maxSeekAngleを 1〜0 に落とす（範囲外は0）
-                    float t = Mathf.InverseLerp(_maxSeekAngle, 0f, angle);
-                    float weight = Mathf.Clamp01(t);
-
-                    // 完全に0にしたくない最低値を持たせる
-                    // 調整用
-                    float minWeight = 0.15f;
-                    weight = Mathf.Lerp(minWeight, 1f, weight);
-
-                    float maxStep = _turnSpeed * weight * Time.fixedDeltaTime;
-                    nextRot = Quaternion.RotateTowards(_rb.rotation, desired, maxStep);
-                }
+                step += spreadStep;
+                nextRot = Quaternion.LookRotation(step, _launchRotation * Vector3.up);
             }
         }
 
+        if (!CanMove(position, step)) return;
+
         _rb.MoveRotation(nextRot);
-
-        Vector3 moveDir;
-
-        // フェーズによって移動方向を決定
-        if (isForwardPhase)
-        {
-            moveDir = _launchForward;
-        }
-        else if (_decoyTarget != null && _decoySnapMoveToTarget && hasDir)
-        {
-            moveDir = dir;
-        }
-        else　
-        {
-            moveDir = nextRot * Vector3.forward;
-        }
-
-        Vector3 nextPos = _rb.position + moveDir * _bulletSpeed * Time.fixedDeltaTime;
-        _rb.MovePosition(nextPos);
+        _rb.MovePosition(position + step);
     }
 
-    protected override void Update() { }
+    /// <summary>
+    ///     追尾へ移る前の発射区間で、通常の前進に加える移動量を求める
+    /// </summary>
+    protected virtual Vector3 GetForwardLaunchStep(float elapsed) => Vector3.zero;
 
     protected override void OnSpawned()
     {
         _homingTimer = 0f;
         _forwardTimer = 0f;
+        _launchInterrupted = false;
+        _defaultTarget = null;
+        _decoyTarget = null;
+        _terrainAvoidance.Reset();
 
         if (_rb == null) _rb = GetComponent<Rigidbody>();
         _rb.isKinematic = true;
