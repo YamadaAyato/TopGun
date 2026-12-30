@@ -25,6 +25,10 @@ public class RoutePinView : UnityEngine.UI.MaskableGraphic
     private float _beamHeight = 1000f;
     [SerializeField, Min(0.1f), Tooltip("ワールド座標での光柱の幅。")]
     private float _beamWidth = 20f;
+    [SerializeField, Tooltip("屋内用の光柱に切り替える経由地点のZ座標。0以下なら切り替えない")]
+    private float _interiorBeamStartZ;
+    [SerializeField, Tooltip("屋内用の光柱の寸法（Xは幅、Yは高さ）")]
+    private Vector2 _interiorBeamSize = new Vector2(3f, 80f);
     [SerializeField, Tooltip("光柱の色と最大不透明度。")]
     private Color _beamColor = new Color(0.22f, 0.88f, 1f, 0.6f);
     [SerializeField, Min(1f), Tooltip("画面外の矢印の大きさ（Canvas 上の単位）。")]
@@ -81,9 +85,12 @@ public class RoutePinView : UnityEngine.UI.MaskableGraphic
         {
             if (_beamWaypointIndex != _waypointIndex)
             {
-                Vector3 beamBase = GetBeamBase(target);
+                bool isInterior = _interiorBeamStartZ > 0f && target.z >= _interiorBeamStartZ;
+                Vector3 beamBase = isInterior ? GetInteriorBeamBase(target) : GetBeamBase(target);
+                _beam.widthMultiplier = isInterior ? _interiorBeamSize.x : _beamWidth;
+                float height = isInterior ? _interiorBeamSize.y : _beamHeight;
                 _beam.SetPosition(0, beamBase);
-                _beam.SetPosition(1, beamBase + Vector3.up * _beamHeight);
+                _beam.SetPosition(1, beamBase + Vector3.up * height);
                 _beamWaypointIndex = _waypointIndex;
             }
 
@@ -140,6 +147,27 @@ public class RoutePinView : UnityEngine.UI.MaskableGraphic
             break;
         }
 
+        return target;
+    }
+
+    /// <summary>
+    ///     飛行経路の下にある屋上や通路に光柱の根元を置く
+    /// </summary>
+    private Vector3 GetInteriorBeamBase(Vector3 target)
+    {
+        RaycastHit[] hits = Physics.RaycastAll(target, Vector3.down, _beamHeight,
+            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        float nearestDistance = float.PositiveInfinity;
+        foreach (RaycastHit hit in hits)
+        {
+            // 経由地点の高さから探し、天井や機体ではなく足元の環境物を選ぶ
+            if (hit.distance >= nearestDistance || hit.normal.y < 0.5f || !FlightTerrain.IsTerrain(hit.collider))
+                continue;
+
+            nearestDistance = hit.distance;
+        }
+
+        if (!float.IsPositiveInfinity(nearestDistance)) target.y -= nearestDistance + GROUND_PENETRATION;
         return target;
     }
 
